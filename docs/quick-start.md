@@ -34,6 +34,28 @@ cp .env.example .env
 
 ---
 
+## Meta Llama CLI (llama-stack, shared `/models`)
+
+| Script | What it does |
+|--------|----------------|
+| **`./llama-model.sh`** | Runs **`llama-model`** inside **`llama-stack`** (writes into the shared **`model_data`** volume). With no arguments, runs **`llama-model list`**. Passes **`-it`** automatically when the first argument is **`download`** (TTY prompts). |
+| **`./shell-llama.sh`** | Interactive **`bash`** in the **llama-stack** image. |
+
+See **`src/llama-stack/Dockerfile`** and [README.md](README.md) for Meta license / GGUF notes.
+
+---
+
+## OpenClaw agents (repo-mounted)
+
+| Script | What it does |
+|--------|----------------|
+| **`./add-agent.sh <name>`** | Creates **`custom-agents/<name>/SOUL.md`** with a minimal template (mounted as **`~/.openclaw/agents/<name>`** in the **openclaw** container). |
+| **`./clone-agent.sh <name> <git-url>`** | **`git clone`** into **`custom-agents/<name>/`**. |
+
+See **`custom-agents/README.md`**.
+
+---
+
 ## Data and backups
 
 | Script | What it does |

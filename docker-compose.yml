@@ -83,6 +83,7 @@ services:
     volumes:
       - openclaw_home:/home/openclaw
       - ./custom-skills:/home/openclaw/.openclaw/skills
+      - ./custom-agents:/home/openclaw/.openclaw/agents
     restart: unless-stopped
     init: true
     depends_on:
