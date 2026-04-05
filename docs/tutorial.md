@@ -6,6 +6,8 @@ This walkthrough uses the **Docker Compose profile `tools`** defined in this rep
 
 **Focused examples** (Llama 3.2 1B Instruct family, **`llama3.2:1b`**, API, OpenClaw): [`examples-llama3.2-1b-instruct.md`](examples-llama3.2-1b-instruct.md).
 
+**End-to-end lab** (all services + `training-stack` probe script): [`tutorial-full-stack-experiment.md`](tutorial-full-stack-experiment.md).
+
 ---
 
 ## Prerequisites
@@ -224,4 +226,5 @@ Archives appear under **`./backups/<timestamp>/`**. See [`README.md`](README.md)
 ## Next steps
 
 - Full volume and hygiene notes: [`README.md`](README.md) (including **OpenClaw and where models live**).
+- Longer guided flow (OpenClaw, Ollama, `llama-model`, training probe): [`tutorial-full-stack-experiment.md`](tutorial-full-stack-experiment.md).
 - Repository overview: [root `README.md`](../README.md).

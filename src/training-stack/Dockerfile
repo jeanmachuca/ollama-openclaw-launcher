@@ -5,7 +5,8 @@
 # Examples (from repo root):
 #   docker compose --profile tools build training-stack
 #   docker compose --profile tools run --rm -it training-stack bash
-#   docker compose --profile tools run --rm training-stack python your_script.py
+#   docker compose --profile tools run --rm -v "$PWD:/src:ro" training-stack \
+#     python /src/src/training-stack/examples/training-experiment/probe_stack.py
 
 FROM python:3.12-slim-bookworm
 

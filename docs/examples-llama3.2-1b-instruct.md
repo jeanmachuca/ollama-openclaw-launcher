@@ -91,4 +91,5 @@ This repository does not map **`Llama3.2-1B-Instruct`** to a single **`--model-i
 ## See also
 
 - [README.md](README.md) — volumes, **`model_data`**, backups  
-- [Tutorial](tutorial.md) — end-to-end flow
+- [Tutorial](tutorial.md) — end-to-end flow  
+- [tutorial-full-stack-experiment.md](tutorial-full-stack-experiment.md) — full lab (OpenClaw, Ollama, **`llama-model`**, **`training-stack`** + probe script)

@@ -4,6 +4,8 @@
 
 **Tutorial (step-by-step):** [Experimenting with models and training](tutorial.md)
 
+**Full-stack lab:** [OpenClaw + Ollama + llama-model + training-stack](tutorial-full-stack-experiment.md)
+
 **Examples:** [Llama 3.2 1B Instruct (Ollama tags, API, OpenClaw)](examples-llama3.2-1b-instruct.md)
 
 Compose services live in `docker-compose.yml` under **profile `tools`**. Named Docker volumes are prefixed with the Compose **project name** (directory name by default, or `COMPOSE_PROJECT_NAME` in `.env`). Inspect with `docker compose config | grep '^name:'` or `docker volume ls`.
@@ -135,6 +137,13 @@ docker compose --profile tools run --rm -it training-stack bash
 ```bash
 docker compose --profile tools run --rm -v "$PWD:/src:ro" training-stack \
   python /src/path/to/train.py
+```
+
+Bundled example (lists **`/models`**, hits Ollama **`/api/tags`**, writes **`/training/runs/probe-stack-output.json`**):
+
+```bash
+docker compose --profile tools run --rm -v "$PWD:/src:ro" training-stack \
+  python /src/src/training-stack/examples/training-experiment/probe_stack.py
 ```
 
 Copy or generate datasets into **`/training`** (or a subdirectory such as **`/training/data`**) so they land on **`training_data`**.

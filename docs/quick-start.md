@@ -154,4 +154,5 @@ docker compose --profile tools build llama-stack   # once
 
 - [README.md](README.md) — stacks, volumes, OpenClaw vs **`model_data`**, **`stop.sh`** notes, **`llama-model.sh`** / agent helpers  
 - [Tutorial](tutorial.md) — experiments and training  
+- [Full-stack experiment tutorial](tutorial-full-stack-experiment.md) — OpenClaw, Ollama, **`llama-model`**, **`training-stack`**, and [`probe_stack.py`](../src/training-stack/examples/training-experiment/probe_stack.py)  
 - [Llama 3.2 1B examples](examples-llama3.2-1b-instruct.md)
