@@ -17,7 +17,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 RUN pip install --no-cache-dir llama-stack llama-models
 
-WORKDIR /models
+WORKDIR /workspace
 VOLUME ["/models"]
 
 ENTRYPOINT []

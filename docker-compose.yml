@@ -6,9 +6,18 @@ services:
       dockerfile: src/ollama-stack/Dockerfile
     profiles:
       - tools
+    ports:
+      - "${OLLAMA_PORT:-11434}:11434"
+    environment:
+      OLLAMA_HOST: 0.0.0.0:11434
+    command: ["ollama", "serve"]
+    restart: unless-stopped
     volumes:
-      - model_data:/models:rw
-    working_dir: /models
+      # Ollama stores weights under ~/.ollama/models for user ollama (see ollama-stack Dockerfile).
+      - ollama_models:/home/ollama/.ollama/models:rw
+      # Runtime / agent output (separate from model cache).
+      - ollama_workspace:/workspace:rw
+    working_dir: /workspace
 
   llama-stack:
     container_name: llama-stack
@@ -18,11 +27,16 @@ services:
     profiles:
       - tools
     volumes:
+      # GGUF / Meta CLI downloads (see docs/models/README.md).
       - model_data:/models:rw
-    working_dir: /models
+      - llama_workspace:/workspace:rw
+    working_dir: /workspace
 
 volumes:
+  ollama_models:
+  ollama_workspace:
   model_data:
+  llama_workspace:
   training_data:
 
 networks:
