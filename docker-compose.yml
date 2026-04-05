@@ -1,0 +1,29 @@
+services:
+  ollama-stack:
+    container_name: ollama-stack
+    build:
+      context: .
+      dockerfile: src/ollama-stack/Dockerfile
+    profiles:
+      - tools
+    volumes:
+      - model_data:/models:rw
+    working_dir: /models
+
+  llama-stack:
+    container_name: llama-stack
+    build:
+      context: .
+      dockerfile: src/llama-stack/Dockerfile
+    profiles:
+      - tools
+    volumes:
+      - model_data:/models:rw
+    working_dir: /models
+
+volumes:
+  model_data:
+  training_data:
+
+networks:
+  internal:
