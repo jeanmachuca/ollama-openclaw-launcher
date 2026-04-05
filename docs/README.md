@@ -2,6 +2,8 @@
 
 **Tutorial (step-by-step):** [Experimenting with models and training](tutorial.md)
 
+**Examples:** [Llama 3.2 1B Instruct (Ollama tags, API, OpenClaw)](examples-llama3.2-1b-instruct.md)
+
 Compose services live in `docker-compose.yml` under **profile `tools`**. Named Docker volumes are prefixed with the Compose **project name** (directory name by default, or `COMPOSE_PROJECT_NAME` in `.env`). Inspect with `docker compose config | grep '^name:'` or `docker volume ls`.
 
 | Service | Role | Volumes (named → path in container) |
@@ -44,6 +46,8 @@ Compose services live in `docker-compose.yml` under **profile `tools`**. Named D
 - **Model files** use the shared **`model_data`** volume at **`/models`** (`OLLAMA_MODELS=/models`). The process runs as user **`ollama`** (UID **10001**), not root; see `src/ollama-stack/docker-entrypoint.sh`.
 
 - **Workspace** (agent/runtime output) is **`ollama_workspace`** mounted at **`/workspace`** (Compose `working_dir`).
+
+- **Concrete commands** for **Llama 3.2 1B Instruct**–class models (Ollama tags **`llama3.2:1b`**, API **`curl`**, OpenClaw): [examples-llama3.2-1b-instruct.md](examples-llama3.2-1b-instruct.md).
 
 ---
 
