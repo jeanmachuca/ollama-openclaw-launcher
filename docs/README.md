@@ -15,8 +15,6 @@ Compose services live in `docker-compose.yml` under **profile `tools`**. Named D
 
 **OpenClaw** does **not** mount **`model_data`**; it reaches Ollama over the network. Model **weights** from **`ollama pull`** (or API pulls) are stored only in **`ollama-stack`** on **`model_data`** — not inside the OpenClaw container filesystem. Details: [OpenClaw and where models live](#openclaw-and-where-models-live).
 
-There is **no `inference` or `llama-server` service** in this repository’s compose file. Values such as `INFERENCE_URL` in `.env.example` are for a **separate** app or future wiring—not implemented here.
-
 **Migrating from an older layout:** If you previously used a separate **`ollama_models`** volume, copy its contents into **`model_data`** (or re-pull models after this change). Old unused volumes can be removed with `docker volume rm` once you no longer need them.
 
 ---
