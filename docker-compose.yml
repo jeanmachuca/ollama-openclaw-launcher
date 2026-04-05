@@ -1,6 +1,4 @@
 services:
-
-
   ollama-stack:
     container_name: ollama-stack
     build:
@@ -57,6 +55,15 @@ services:
   openclaw:
     env_file:
       - .env
+    environment:
+      OPENCLAW_GATEWAY_PORT: ${OPENCLAW_GATEWAY_PORT:-18789}
+      OPENCLAW_GIT_URL: ${OPENCLAW_GIT_URL:-https://github.com/openclaw/openclaw.git}
+      OPENCLAW_GIT_REF: ${OPENCLAW_GIT_REF:-main}
+      OPENCLAW_MODELS: /models
+      OPENCLAW_HOME: /home/openclaw
+      OPENCLAW_SKILLS: /home/openclaw/.openclaw/skills
+      # In-compose Ollama API (override in .env if needed).
+      OLLAMA_HOST: ${OLLAMA_HOST:-http://ollama-stack:11434}
     profiles:
       - openclaw
       - tools

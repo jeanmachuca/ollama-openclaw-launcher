@@ -32,8 +32,9 @@ docker compose --profile tools build
 | Chat / API / `ollama pull` | **ollama-stack** | **`model_data`** at `/models` (shared) + **`ollama_workspace`** at `/workspace` |
 | Meta **`llama-model`** CLI | **llama-stack** | Same **`model_data`** + **`llama_workspace`** |
 | Datasets, logs, fine-tune outputs | **training-stack** | **`training_data`** at `/training`; read models from **`/models`** (read-only) |
+| OpenClaw gateway | **openclaw** | **`openclaw_home`** at `/home/openclaw`; model **weights** still live in **`model_data`** on **ollama-stack** (see [README.md — OpenClaw and where models live](README.md#openclaw-and-where-models-live)) |
 
-**Important:** Ollama stores its library under **`OLLAMA_MODELS=/models`**, so **pulled models and GGUF files live in the same Docker volume** (`model_data`). That lets you experiment with Ollama and copy **`.gguf`** files into the same place for other tools.
+**Important:** Ollama stores its library under **`OLLAMA_MODELS=/models`**, so **pulled models and GGUF files live in the same Docker volume** (`model_data`). That lets you experiment with Ollama and copy **`.gguf`** files into the same place for other tools. **OpenClaw** uses **`OLLAMA_HOST=http://ollama-stack:11434`** by default and does **not** duplicate that volume—pulls go to **ollama-stack**.
 
 ---
 
@@ -44,7 +45,7 @@ docker compose --profile tools build
 From the repo root:
 
 ```bash
-./start.sh
+./start-ollama.sh
 ```
 
 By default the API is at **`http://127.0.0.1:11434`**. To use another host port, set **`OLLAMA_PORT`** in `.env` and restart.
@@ -52,17 +53,17 @@ By default the API is at **`http://127.0.0.1:11434`**. To use another host port,
 Foreground logs (no daemon):
 
 ```bash
-./start.sh -f
+./start-ollama.sh -f
 ```
 
 ### 2.2 Pull and run a model
 
 Open an interactive shell **as the same stack** (optional), or use **`curl`** from the host.
 
-**Shell inside the Ollama container** (repo provides `./shell.sh`, which is equivalent to `docker compose ... run ollama-stack /bin/bash`):
+**Shell inside the Ollama container** (repo provides `./shell-ollama.sh`, which is equivalent to `docker compose ... run ollama-stack /bin/bash`):
 
 ```bash
-./shell.sh
+./shell-ollama.sh
 ```
 
 Inside the container (user **`ollama`**, **`/workspace`** is the working directory):
@@ -208,14 +209,15 @@ Archives appear under **`./backups/<timestamp>/`**. See [`README.md`](README.md)
 
 ## 7. Troubleshooting
 
-- **`Cannot connect to Ollama` from the host:** ensure **`./start.sh`** ran successfully and **`OLLAMA_PORT`** matches the URL you use (`11434` by default).
+- **`Cannot connect to Ollama` from the host:** ensure **`./start-ollama.sh`** ran successfully and **`OLLAMA_PORT`** matches the URL you use (`11434` by default).
 - **Permission errors in Ollama:** **`ollama-stack`** runs as user **`ollama`**; the entrypoint adjusts ownership of **`/models`** and **`/workspace`** on start.
 - **Empty `training_data` in backups:** the volume is created when **`training-stack`** runs at least once with the mount.
 - **Wrong volume name:** Compose prefixes volumes with the project name. List them with **`docker volume ls`** and match **`${project}_model_data`**, **`${project}_training_data`**, etc.
+- **OpenClaw vs model files:** pulls still land on **`model_data`** via **`ollama-stack`**, not inside the **`openclaw`** container — see [OpenClaw and where models live](README.md#openclaw-and-where-models-live).
 
 ---
 
 ## Next steps
 
-- Full volume and hygiene notes: [`README.md`](README.md).
+- Full volume and hygiene notes: [`README.md`](README.md) (including **OpenClaw and where models live**).
 - Repository overview: [root `README.md`](../README.md).

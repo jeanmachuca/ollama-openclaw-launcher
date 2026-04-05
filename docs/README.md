@@ -9,8 +9,11 @@ Compose services live in `docker-compose.yml` under **profile `tools`**. Named D
 | **ollama-stack** | [Ollama](https://ollama.com/) API via `ollama serve` | **`model_data` → `/models`** (shared), `ollama_workspace` → `/workspace` |
 | **llama-stack** | Meta **`llama-model`** CLI (`llama-models` package) | **`model_data` → `/models`** (same volume as Ollama), `llama_workspace` → `/workspace` |
 | **training-stack** | Python toolbox for datasets / fine-tuning / training scripts | **`training_data` → `/training`**, **`model_data` → `/models`** (read-only) |
+| **openclaw** | [OpenClaw](https://github.com/openclaw/openclaw) gateway (profiles **`openclaw`** + **`tools`**) | **`openclaw_home` → `/home/openclaw`**, **`./custom-skills` → skills dir** — see [OpenClaw and where models live](#openclaw-and-where-models-live) |
 
-**Shared models:** Both services use the **`model_data`** Docker volume mounted at **`/models`**. Ollama is configured with **`OLLAMA_MODELS=/models`** so its blobs and manifests live alongside **`.gguf`** files and Meta CLI output. The **`ollama-stack`** entrypoint **`chown`s** `/models` to user **`ollama`** so the daemon can write; **`llama-stack`** still runs as root and can read/write the same tree.
+**Shared models:** **`ollama-stack`** and **`llama-stack`** use the **`model_data`** Docker volume at **`/models`**. Ollama is configured with **`OLLAMA_MODELS=/models`** so its blobs and manifests live alongside **`.gguf`** files and Meta CLI output. The **`ollama-stack`** entrypoint **`chown`s** `/models` to user **`ollama`** so the daemon can write; **`llama-stack`** still runs as root and can read/write the same tree.
+
+**OpenClaw** does **not** mount **`model_data`**; it reaches Ollama over the network. Model **weights** from **`ollama pull`** (or API pulls) are stored only in **`ollama-stack`** on **`model_data`** — not inside the OpenClaw container filesystem. Details: [OpenClaw and where models live](#openclaw-and-where-models-live).
 
 There is **no `inference` or `llama-server` service** in this repository’s compose file. Values such as `INFERENCE_URL` in `.env.example` are for a **separate** app or future wiring—not implemented here.
 
@@ -23,15 +26,15 @@ There is **no `inference` or `llama-server` service** in this repository’s com
 - **Start the API** (default host port **11434**, configurable with **`OLLAMA_PORT`** in `.env`):
 
   ```bash
-  ./start.sh
+  ./start-ollama.sh
   ```
 
-  Foreground (logs in terminal): `./start.sh -f` or `./start.sh --foreground`.
+  Foreground (logs in terminal): `./start-ollama.sh -f` or `./start-ollama.sh --foreground`.
 
 - **Shell** in the image (repo root):
 
   ```bash
-  ./shell.sh
+  ./shell-ollama.sh
   ```
 
   Equivalent:
@@ -43,6 +46,29 @@ There is **no `inference` or `llama-server` service** in this repository’s com
 - **Model files** use the shared **`model_data`** volume at **`/models`** (`OLLAMA_MODELS=/models`). The process runs as user **`ollama`** (UID **10001**), not root; see `src/ollama-stack/docker-entrypoint.sh`.
 
 - **Workspace** (agent/runtime output) is **`ollama_workspace`** mounted at **`/workspace`** (Compose `working_dir`).
+
+---
+
+## OpenClaw and where models live
+
+The **`openclaw`** service runs the OpenClaw gateway from **`src/openclaw-stack/`** (build) and joins the same Docker network as **`ollama-stack`** (`openclaw-network`). Compose sets:
+
+- **`OLLAMA_HOST`** default **`http://ollama-stack:11434`** — OpenClaw talks to the **Ollama API in the `ollama-stack` container**, not to a daemon on your host.
+- Persisted OpenClaw **config, onboarding, and home-dir state** → volume **`openclaw_home`** mounted at **`/home/openclaw`**.
+- Optional skills → bind mount **`./custom-skills`** → **`/home/openclaw/.openclaw/skills`**.
+
+### Where downloaded model weights are stored
+
+| Action | Where it is stored |
+|--------|---------------------|
+| **`ollama pull`** / Ollama HTTP API download (including when triggered **through OpenClaw** using **`OLLAMA_HOST`**) | **`ollama-stack`** only: named volume **`model_data`** at **`/models`** (`OLLAMA_MODELS=/models`). This is the durable library of Ollama blobs/manifests. |
+| OpenClaw app config, credentials, local state | Volume **`openclaw_home`** at **`/home/openclaw`** — **not** the model weights. |
+
+The **`openclaw`** service does **not** mount **`model_data`**. A compose env such as **`OPENCLAW_MODELS=/models`** refers to a path **inside the OpenClaw container**; it is **not** automatically the same disk as Ollama’s **`model_data`** unless you add an explicit **`model_data:/models`** mount to **`openclaw`** (usually unnecessary if all pulls go through **Ollama**).
+
+**Summary:** Running OpenClaw does **not** duplicate the model store. **All Ollama-managed weights** live under **`model_data`** via **`ollama-stack`**. Back up **`model_data`** (and **`openclaw_home`** if you care about OpenClaw state) — see [Volume backups](#volume-backups).
+
+Optional **Tailscale** sidecar (**`--profile tailscale`**) uses **`network_mode: service:openclaw`** so the gateway shares OpenClaw’s network namespace; see comments in `docker-compose.yml`.
 
 ---
 
@@ -105,7 +131,7 @@ docker compose --profile tools run --rm -it training-stack bash -c \
 ./backup.sh
 ```
 
-Writes **`./backups/<YYYYMMDD_HHMMSS>/`**, one **`.tar.gz` per volume** that exists: `ollama_workspace`, `model_data` (shared models for both stacks), `llama_workspace`, `training_data`. Optional: **`BACKUP_ROOT`** to change the parent directory. The `backups/` folder is gitignored.
+Writes **`./backups/<YYYYMMDD_HHMMSS>/`**, one **`.tar.gz` per volume** that exists: `ollama_workspace`, `model_data` (Ollama + shared weights), `llama_workspace`, `training_data`, `openclaw_home` (OpenClaw config/state), `tailscale_state` (if used). Optional: **`BACKUP_ROOT`** to change the parent directory. The `backups/` folder is gitignored.
 
 ---
 
