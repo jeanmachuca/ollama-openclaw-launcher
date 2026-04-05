@@ -1,5 +1,7 @@
 # Docker stacks and model weights
 
+**Quick start (scripts):** [quick-start.md](quick-start.md)
+
 **Tutorial (step-by-step):** [Experimenting with models and training](tutorial.md)
 
 **Examples:** [Llama 3.2 1B Instruct (Ollama tags, API, OpenClaw)](examples-llama3.2-1b-instruct.md)
@@ -48,6 +50,25 @@ Compose services live in `docker-compose.yml` under **profile `tools`**. Named D
 - **Workspace** (agent/runtime output) is **`ollama_workspace`** mounted at **`/workspace`** (Compose `working_dir`).
 
 - **Concrete commands** for **Llama 3.2 1B Instruct**–class models (Ollama tags **`llama3.2:1b`**, API **`curl`**, OpenClaw): [examples-llama3.2-1b-instruct.md](examples-llama3.2-1b-instruct.md).
+
+### Stopping services (`stop.sh`)
+
+- **Entire project** — `docker compose down --remove-orphans`:
+
+  ```bash
+  ./stop.sh --all
+  ```
+
+  Short forms: **`./stop.sh -a`** or **`./stop.sh all`**.
+
+- **Specific services only** — `docker compose stop <name> …` (containers stop; compose project and volumes remain):
+
+  ```bash
+  ./stop.sh ollama-stack
+  ./stop.sh openclaw tailscale
+  ```
+
+  Allowed names: **`ollama-stack`**, **`llama-stack`**, **`training-stack`**, **`openclaw`**, **`tailscale`**. **`./stop.sh --help`** prints usage (running **`./stop.sh`** with no arguments also shows usage and exits with an error).
 
 ---
 

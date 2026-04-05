@@ -2,6 +2,8 @@
 
 This walkthrough uses the **Docker Compose profile `tools`** defined in this repository. You run **Ollama** for interactive experiments, share weights via one **`model_data`** volume, and use **`training-stack`** for datasets and training scripts. Deeper reference lives in [`README.md`](README.md).
 
+**All helper scripts** (`start-ollama.sh`, `restart.sh`, `stop.sh`, `backup.sh`, etc.): [`quick-start.md`](quick-start.md).
+
 **Focused examples** (Llama 3.2 1B Instruct family, **`llama3.2:1b`**, API, OpenClaw): [`examples-llama3.2-1b-instruct.md`](examples-llama3.2-1b-instruct.md).
 
 ---
