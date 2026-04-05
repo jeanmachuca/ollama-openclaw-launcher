@@ -1,0 +1,1 @@
+docker compose --profile tools run --build --rm ollama-stack /bin/bash   
