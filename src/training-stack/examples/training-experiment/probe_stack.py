@@ -2,11 +2,11 @@
 """
 Run inside training-stack: inspect /models, call Ollama on the compose network, log to /training.
 
-Usage (from repository root):
+Usage (from repository root; repo mounted at /repo so paths mirror the clone):
 
   docker compose --profile tools run --rm \\
-    -v "$PWD:/src:ro" training-stack \\
-    python /src/src/training-stack/examples/training-experiment/probe_stack.py
+    -v "$PWD:/repo:ro" training-stack \\
+    python /repo/src/training-stack/examples/training-experiment/probe_stack.py
 
 Requires training-stack and ollama-stack on the same Docker network (default in this repo).
 """

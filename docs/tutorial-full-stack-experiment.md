@@ -13,7 +13,7 @@ This tutorial walks through **one coherent lab** that uses all major moving part
 
 **Companion files**
 
-- Example script: [`src/training-stack/examples/training-experiment/probe_stack.py`](../src/training-stack/examples/training-experiment/probe_stack.py) (run from **`training-stack`** with the repo mounted read-only).
+- Example script: [`src/training-stack/examples/training-experiment/probe_stack.py`](../src/training-stack/examples/training-experiment/probe_stack.py) (run from **`training-stack`** with the repo mounted read-only at **`/repo`** — see Part 5.2).
 - Shorter references: [quick-start.md](quick-start.md), [tutorial.md](tutorial.md), [examples-llama3.2-1b-instruct.md](examples-llama3.2-1b-instruct.md), [README.md](README.md).
 
 ---
@@ -192,13 +192,15 @@ Everything under **`/training`** persists in volume **`training_data`**.
 
 The script **lists files** in **`/models`**, **GETs** **`http://ollama-stack:11434/api/tags`**, and writes **`/training/runs/probe-stack-output.json`**.
 
+Mount the clone at **`/repo`** so the path mirrors the repo (**`/repo/src/training-stack/...`**) without using **`/src`** as the mount point (which would produce a confusing **`/src/src/...`** path).
+
 From the **repository root**:
 
 ```bash
 docker compose --profile tools run --rm \
-  -v "$PWD:/src:ro" \
+  -v "$PWD:/repo:ro" \
   training-stack \
-  python /src/src/training-stack/examples/training-experiment/probe_stack.py
+  python /repo/src/training-stack/examples/training-experiment/probe_stack.py
 ```
 
 Inspect the JSON on the host by copying out of the volume, or read it from another **`training-stack`** session:
@@ -214,9 +216,9 @@ You should see **Ollama tags** matching the model you pulled (e.g. **`llama3.2:1
 ```bash
 docker compose --profile tools run --rm \
   -e OLLAMA_INTERNAL_URL=http://ollama-stack:11434 \
-  -v "$PWD:/src:ro" \
+  -v "$PWD:/repo:ro" \
   training-stack \
-  python /src/src/training-stack/examples/training-experiment/probe_stack.py
+  python /repo/src/training-stack/examples/training-experiment/probe_stack.py
 ```
 
 ### 5.3 Install extra Python packages (optional)

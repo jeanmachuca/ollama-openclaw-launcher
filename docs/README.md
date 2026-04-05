@@ -135,15 +135,17 @@ docker compose --profile tools run --rm -it training-stack bash
 ### Run a script from the repo (mount the repo as read-only)
 
 ```bash
-docker compose --profile tools run --rm -v "$PWD:/src:ro" training-stack \
-  python /src/path/to/train.py
+docker compose --profile tools run --rm -v "$PWD:/repo:ro" training-stack \
+  python /repo/path/to/train.py
 ```
+
+Mount **`/repo`** (not **`/src`**) so paths inside the container match your tree: **`/repo/src/training-stack/...`**, not a confusing **`/src/src/...`**.
 
 Bundled example (lists **`/models`**, hits Ollama **`/api/tags`**, writes **`/training/runs/probe-stack-output.json`**):
 
 ```bash
-docker compose --profile tools run --rm -v "$PWD:/src:ro" training-stack \
-  python /src/src/training-stack/examples/training-experiment/probe_stack.py
+docker compose --profile tools run --rm -v "$PWD:/repo:ro" training-stack \
+  python /repo/src/training-stack/examples/training-experiment/probe_stack.py
 ```
 
 Copy or generate datasets into **`/training`** (or a subdirectory such as **`/training/data`**) so they land on **`training_data`**.

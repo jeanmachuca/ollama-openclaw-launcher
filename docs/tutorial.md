@@ -173,9 +173,9 @@ Mount the repo read-only and execute a script (create **`scripts/`** in your pro
 
 ```bash
 docker compose --profile tools run --rm \
-  -v "$PWD:/src:ro" \
+  -v "$PWD:/repo:ro" \
   training-stack \
-  python /src/path/to/your_train.py
+  python /repo/path/to/your_train.py
 ```
 
 Install dependencies per session or extend **`src/training-stack/Dockerfile`**:
