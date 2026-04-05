@@ -1,4 +1,6 @@
 services:
+
+
   ollama-stack:
     container_name: ollama-stack
     build:
@@ -18,6 +20,8 @@ services:
       - model_data:/models:rw
       - ollama_workspace:/workspace:rw
     working_dir: /workspace
+    networks:
+      - openclaw-network
 
   llama-stack:
     container_name: llama-stack
@@ -31,6 +35,8 @@ services:
       - model_data:/models:rw
       - llama_workspace:/workspace:rw
     working_dir: /workspace
+    networks:
+      - openclaw-network
 
   training-stack:
     container_name: training-stack
@@ -45,12 +51,79 @@ services:
       # Read-only access to shared models / GGUF (same as ollama-stack & llama-stack).
       - model_data:/models:ro
     working_dir: /training
+    networks:
+      - openclaw-network
+
+  openclaw:
+    env_file:
+      - .env
+    profiles:
+      - openclaw
+      - tools
+    networks:
+      - openclaw-network
+    build:
+      context: .
+      dockerfile: src/openclaw-stack/Dockerfile
+      args:
+        OPENCLAW_GIT_URL: ${OPENCLAW_GIT_URL:-https://github.com/openclaw/openclaw.git}
+        OPENCLAW_GIT_REF: ${OPENCLAW_GIT_REF:-main}
+    image: openclaw-docker-launcher:latest
+    container_name: openclaw-docker-launcher
+    ports:
+      - "${OPENCLAW_GATEWAY_PORT:-18789}:18789"
+    # Persist CLI onboarding, credentials, and local state under the openclaw user
+    volumes:
+      - openclaw_home:/home/openclaw
+      - ./custom-skills:/home/openclaw/.openclaw/skills
+    restart: unless-stopped
+    init: true
+    depends_on:
+      - ollama-stack
+      - llama-stack
+      - training-stack
+
+  # Sidecar: shares OpenClaw's network namespace so the gateway is reachable on your tailnet
+  # (same IPs/ports as inside the OpenClaw container). Enable with --profile tailscale.
+  # Requires TS_AUTHKEY in .env (https://login.tailscale.com/admin/settings/keys).
+  tailscale:
+    image: tailscale/tailscale:stable
+    profiles:
+      - tailscale
+      - tools
+    network_mode: "service:openclaw"
+    depends_on:
+      openclaw:
+        condition: service_started
+    cap_add:
+      - NET_ADMIN
+    devices:
+      - /dev/net/tun:/dev/net/tun
+    environment:
+      TS_AUTHKEY: ${TS_AUTHKEY:-}
+      TS_STATE_DIR: /var/lib/tailscale
+      # Kernel networking so the node can join the tailnet like a normal host on this net ns
+      TS_USERSPACE: "false"
+      TS_HOSTNAME: ${TS_HOSTNAME:-openclaw-docker}
+      # After first login, reuse persisted state in tailscale_state (see Tailscale image docs)
+      TS_AUTH_ONCE: ${TS_AUTH_ONCE:-true}
+    volumes:
+      - tailscale_state:/var/lib/tailscale
+    restart: unless-stopped
+    networks:
+      - openclaw-network
+
 
 volumes:
   ollama_workspace:
   model_data:
   llama_workspace:
   training_data:
+  openclaw_home:
+  tailscale_state:
 
 networks:
-  internal:
+  openclaw-network:
+    driver: bridge
+
+
