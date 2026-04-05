@@ -13,7 +13,7 @@ Compose services live in `docker-compose.yml` under **profile `tools`**. Named D
 | **ollama-stack** | [Ollama](https://ollama.com/) API via `ollama serve` | **`model_data` → `/models`** (shared), `ollama_workspace` → `/workspace` |
 | **llama-stack** | Meta **`llama-model`** CLI (`llama-models` package) | **`model_data` → `/models`** (same volume as Ollama), `llama_workspace` → `/workspace` |
 | **training-stack** | Python toolbox for datasets / fine-tuning / training scripts | **`training_data` → `/training`**, **`model_data` → `/models`** (read-only) |
-| **openclaw** | [OpenClaw](https://github.com/openclaw/openclaw) gateway (profiles **`openclaw`** + **`tools`**) | **`openclaw_home` → `/home/openclaw`**, **`./custom-skills` → skills dir** — see [OpenClaw and where models live](#openclaw-and-where-models-live) |
+| **openclaw** | [OpenClaw](https://github.com/openclaw/openclaw) gateway (profiles **`openclaw`** + **`tools`**) | **`openclaw_home` → `/home/openclaw`**, **`./custom-skills` → `~/.openclaw/skills`**, **`./custom-agents` → `~/.openclaw/agents`** — see [OpenClaw and where models live](#openclaw-and-where-models-live) |
 
 **Shared models:** **`ollama-stack`** and **`llama-stack`** use the **`model_data`** Docker volume at **`/models`**. Ollama is configured with **`OLLAMA_MODELS=/models`** so its blobs and manifests live alongside **`.gguf`** files and Meta CLI output. The **`ollama-stack`** entrypoint **`chown`s** `/models` to user **`ollama`** so the daemon can write; **`llama-stack`** still runs as root and can read/write the same tree.
 
@@ -79,6 +79,18 @@ The **`openclaw`** service runs the OpenClaw gateway from **`src/openclaw-stack/
 - **`OLLAMA_HOST`** default **`http://ollama-stack:11434`** — OpenClaw talks to the **Ollama API in the `ollama-stack` container**, not to a daemon on your host.
 - Persisted OpenClaw **config, onboarding, and home-dir state** → volume **`openclaw_home`** mounted at **`/home/openclaw`**.
 - Optional skills → bind mount **`./custom-skills`** → **`/home/openclaw/.openclaw/skills`**.
+- Optional agents → bind mount **`./custom-agents`** → **`/home/openclaw/.openclaw/agents`** (one subdirectory per agent; see [Helper scripts for agents](#helper-scripts-for-agents)).
+
+### Helper scripts for agents
+
+From the repo root (same pattern as [quick-start.md](quick-start.md)):
+
+| Script | Purpose |
+|--------|--------|
+| **`./add-agent.sh <name>`** | Creates **`custom-agents/<name>/SOUL.md`** with a short template. Name: letters, digits, **`_`**, **`-`** only. |
+| **`./clone-agent.sh <name> <git-url>`** | Clones a Git repo into **`custom-agents/<name>/`**. |
+
+After adding or changing files under **`custom-agents/`**, restart or recreate the **openclaw** service so the gateway sees updates. More context: [custom-agents/README.md](../custom-agents/README.md).
 
 ### Where downloaded model weights are stored
 
@@ -182,13 +194,30 @@ Weights are **not** in this repository (large files; see `.gitignore`).
 
 The **`llama-stack`** image installs Meta’s **`llama-models`** CLI. It mounts **`model_data`** at **`/models`** (read-write) and uses **`llama_workspace`** at **`/workspace`** as the working directory.
 
+**Repo helpers** (from the repository root; see [quick-start.md](quick-start.md)):
+
+| Script | Purpose |
+|--------|--------|
+| **`./llama-model.sh`** | Runs **`llama-model`** in the container. No arguments → **`llama-model list`**. Adds **`-it`** automatically when the first argument is **`download`** (TTY prompts). **`./llama-model.sh --help`** prints usage. |
+| **`./shell-llama.sh`** | Interactive **`bash`** in **llama-stack** (same image as above). |
+
+Examples:
+
 ```bash
 docker compose --profile tools build llama-stack
+./llama-model.sh
+./llama-model.sh list
+./llama-model.sh download --source meta --model-id <MODEL_ID>
+```
+
+Equivalent raw Compose (if you prefer not to use the scripts):
+
+```bash
 docker compose --profile tools run --rm llama-stack llama-model list
 docker compose --profile tools run --rm -it llama-stack llama-model download --source meta --model-id <MODEL_ID>
 ```
 
-Use **`-it`** for `download` when the CLI prompts for a signed URL or other input.
+Use **`-it`** for `download` when the CLI prompts for a signed URL or other input (the **`./llama-model.sh`** wrapper does this when **`download`** is the first argument).
 
 Use the **signed URL** from Meta when prompted. Outputs are usually **not** GGUF; convert or add a **`.gguf`** as described above.
 

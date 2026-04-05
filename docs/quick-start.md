@@ -36,23 +36,47 @@ cp .env.example .env
 
 ## Meta Llama CLI (llama-stack, shared `/models`)
 
+These wrap **`docker compose --profile tools run … llama-stack`** so you do not need to type the full command. Downloads and CLI output go to the shared Docker volume **`model_data`** at **`/models`** (same tree **ollama-stack** uses for Ollama blobs and **`.gguf`** files).
+
 | Script | What it does |
 |--------|----------------|
-| **`./llama-model.sh`** | Runs **`llama-model`** inside **`llama-stack`** (writes into the shared **`model_data`** volume). With no arguments, runs **`llama-model list`**. Passes **`-it`** automatically when the first argument is **`download`** (TTY prompts). |
-| **`./shell-llama.sh`** | Interactive **`bash`** in the **llama-stack** image. |
+| **`./llama-model.sh`** | Runs **`llama-model …`** inside **`llama-stack`**. With **no arguments**, runs **`llama-model list`**. Passes **`-it`** automatically when the **first** argument is **`download`** (TTY prompts for signed URL, etc.). **`./llama-model.sh --help`** prints usage. |
+| **`./shell-llama.sh`** | Interactive **`bash`** in the **llama-stack** image (explore **`/models`**, run **`llama-model`** by hand, etc.). |
 
-See **`src/llama-stack/Dockerfile`** and [README.md](README.md) for Meta license / GGUF notes.
+**Prerequisites:** Build the image at least once: `docker compose --profile tools build llama-stack`.
+
+**Examples:**
+
+```bash
+./llama-model.sh
+./llama-model.sh list
+./llama-model.sh download --source meta --model-id <MODEL_ID>
+./shell-llama.sh
+```
+
+See **`src/llama-stack/Dockerfile`** and [docs/README.md](README.md) (Meta license, GGUF, conversion notes).
 
 ---
 
 ## OpenClaw agents (repo-mounted)
 
+**`./custom-agents/`** on the host is bind-mounted to **`~/.openclaw/agents`** in the **openclaw** container (`docker-compose.yml`). Each agent is usually a subdirectory (for example containing **`SOUL.md`**).
+
 | Script | What it does |
 |--------|----------------|
-| **`./add-agent.sh <name>`** | Creates **`custom-agents/<name>/SOUL.md`** with a minimal template (mounted as **`~/.openclaw/agents/<name>`** in the **openclaw** container). |
-| **`./clone-agent.sh <name> <git-url>`** | **`git clone`** into **`custom-agents/<name>/`**. |
+| **`./add-agent.sh <name>`** | Creates **`custom-agents/<name>/SOUL.md`** with a minimal template. **`<name>`** must use only letters, digits, **`_`**, and **`-`**. Fails if **`SOUL.md`** already exists. |
+| **`./clone-agent.sh <name> <git-url>`** | Runs **`git clone <url> custom-agents/<name>/`**. Fails if **`custom-agents/<name>`** already exists. Requires **`git`** on the host. |
 
-See **`custom-agents/README.md`**.
+**After** adding or editing agents, restart or recreate **openclaw** (for example **`./restart.sh`**) so the running container picks up changes.
+
+**Examples:**
+
+```bash
+./add-agent.sh research-assistant
+./clone-agent.sh my-bot https://github.com/you/openclaw-agent-my-bot.git
+```
+
+See **`custom-agents/README.md`** and [docs/README.md](README.md#helper-scripts-for-agents).
 
 ---
 
@@ -102,6 +126,21 @@ See **`custom-agents/README.md`**.
 ./stop.sh --all
 ```
 
+**Meta `llama-model` (list / download; shared `model_data`):**
+
+```bash
+docker compose --profile tools build llama-stack   # once
+./llama-model.sh
+```
+
+**Scaffold or clone an OpenClaw agent:**
+
+```bash
+./add-agent.sh my-agent
+# or: ./clone-agent.sh my-agent https://github.com/org/agent-repo.git
+./restart.sh   # if openclaw is already running
+```
+
 ---
 
 ## Scripts not run by hand (internals)
@@ -113,6 +152,6 @@ See **`custom-agents/README.md`**.
 
 ## More detail
 
-- [README.md](README.md) — stacks, volumes, OpenClaw vs **`model_data`**, **`stop.sh`** notes  
+- [README.md](README.md) — stacks, volumes, OpenClaw vs **`model_data`**, **`stop.sh`** notes, **`llama-model.sh`** / agent helpers  
 - [Tutorial](tutorial.md) — experiments and training  
 - [Llama 3.2 1B examples](examples-llama3.2-1b-instruct.md)
