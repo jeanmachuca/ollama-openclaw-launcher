@@ -7,7 +7,7 @@
 #   docker compose --profile tools run --rm -it llama-stack llama-model download --source meta --model-id <MODEL_ID>
 #
 # Meta’s CLI typically writes native checkpoints, not GGUF. For llama.cpp you still need a .gguf
-# on /models (convert or copy a GGUF) — see docs/models/README.md.
+# on /models (convert or copy a GGUF) — see docs/README.md.
 
 FROM python:3
 

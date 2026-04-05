@@ -1,0 +1,168 @@
+# Docker stacks and model weights
+
+**Tutorial (step-by-step):** [Experimenting with models and training](tutorial.md)
+
+Compose services live in `docker-compose.yml` under **profile `tools`**. Named Docker volumes are prefixed with the Compose **project name** (directory name by default, or `COMPOSE_PROJECT_NAME` in `.env`). Inspect with `docker compose config | grep '^name:'` or `docker volume ls`.
+
+| Service | Role | Volumes (named → path in container) |
+|---------|------|-------------------------------------|
+| **ollama-stack** | [Ollama](https://ollama.com/) API via `ollama serve` | **`model_data` → `/models`** (shared), `ollama_workspace` → `/workspace` |
+| **llama-stack** | Meta **`llama-model`** CLI (`llama-models` package) | **`model_data` → `/models`** (same volume as Ollama), `llama_workspace` → `/workspace` |
+| **training-stack** | Python toolbox for datasets / fine-tuning / training scripts | **`training_data` → `/training`**, **`model_data` → `/models`** (read-only) |
+
+**Shared models:** Both services use the **`model_data`** Docker volume mounted at **`/models`**. Ollama is configured with **`OLLAMA_MODELS=/models`** so its blobs and manifests live alongside **`.gguf`** files and Meta CLI output. The **`ollama-stack`** entrypoint **`chown`s** `/models` to user **`ollama`** so the daemon can write; **`llama-stack`** still runs as root and can read/write the same tree.
+
+There is **no `inference` or `llama-server` service** in this repository’s compose file. Values such as `INFERENCE_URL` in `.env.example` are for a **separate** app or future wiring—not implemented here.
+
+**Migrating from an older layout:** If you previously used a separate **`ollama_models`** volume, copy its contents into **`model_data`** (or re-pull models after this change). Old unused volumes can be removed with `docker volume rm` once you no longer need them.
+
+---
+
+## Ollama (`ollama-stack`)
+
+- **Start the API** (default host port **11434**, configurable with **`OLLAMA_PORT`** in `.env`):
+
+  ```bash
+  ./start.sh
+  ```
+
+  Foreground (logs in terminal): `./start.sh -f` or `./start.sh --foreground`.
+
+- **Shell** in the image (repo root):
+
+  ```bash
+  ./shell.sh
+  ```
+
+  Equivalent:
+
+  ```bash
+  docker compose --profile tools run --build --rm ollama-stack /bin/bash
+  ```
+
+- **Model files** use the shared **`model_data`** volume at **`/models`** (`OLLAMA_MODELS=/models`). The process runs as user **`ollama`** (UID **10001**), not root; see `src/ollama-stack/docker-entrypoint.sh`.
+
+- **Workspace** (agent/runtime output) is **`ollama_workspace`** mounted at **`/workspace`** (Compose `working_dir`).
+
+---
+
+## Training (`training-stack`)
+
+Use this service for **datasets, fine-tuning scripts, experiment outputs, and checkpoints** that should **not** live in the shared model cache. Everything you write under **`/training`** persists in the Docker volume **`training_data`**.
+
+| Path in container | Volume | Access |
+|-------------------|--------|--------|
+| **`/training`** | `training_data` | Read-write (default `working_dir`) |
+| **`/models`** | `model_data` | **Read-only** — use for base GGUF / shared weights during training |
+
+The image is **Python 3.12** (slim) with **git** and **ca-certificates**. Install extra packages inside a run, or extend `src/training-stack/Dockerfile` / add a `requirements.txt` in your project.
+
+### Build
+
+```bash
+docker compose --profile tools build training-stack
+```
+
+### Interactive shell (`/training` is the current directory)
+
+```bash
+docker compose --profile tools run --rm -it training-stack bash
+```
+
+### Run a script from the repo (mount the repo as read-only)
+
+```bash
+docker compose --profile tools run --rm -v "$PWD:/src:ro" training-stack \
+  python /src/path/to/train.py
+```
+
+Copy or generate datasets into **`/training`** (or a subdirectory such as **`/training/data`**) so they land on **`training_data`**.
+
+### Read base models in training
+
+Scripts can open files under **`/models`** (e.g. a **`.gguf`** copied there for llama.cpp–style tooling). You **cannot** write to **`/models`** from this service; put trained artifacts under **`/training`** instead, then copy into **`/models`** later if needed (e.g. via **`ollama-stack`** or a one-off `docker compose run` with a writable `model_data` mount).
+
+### One-shot: Python REPL
+
+```bash
+docker compose --profile tools run --rm -it training-stack python
+```
+
+### Optional: install deps for a session
+
+```bash
+docker compose --profile tools run --rm -it training-stack bash -c \
+  'pip install --no-cache-dir torch --index-url https://download.pytorch.org/whl/cpu && python your_script.py'
+```
+
+(Adjust packages and indexes for your hardware and framework; the container runs as **root**, consistent with **`llama-stack`**.)
+
+---
+
+## Volume backups
+
+```bash
+./backup.sh
+```
+
+Writes **`./backups/<YYYYMMDD_HHMMSS>/`**, one **`.tar.gz` per volume** that exists: `ollama_workspace`, `model_data` (shared models for both stacks), `llama_workspace`, `training_data`. Optional: **`BACKUP_ROOT`** to change the parent directory. The `backups/` folder is gitignored.
+
+---
+
+# GGUF weights (`model_data`)
+
+Place a **Llama 3.2** (or compatible) **GGUF** checkpoint in the Docker **`model_data`** volume using the file name from **`MODEL_FILENAME`** in `.env` (default: **`model.gguf`**).
+
+## Where to get a `.gguf` file
+
+Weights are **not** in this repository (large files; see `.gitignore`).
+
+- **Hugging Face** is the usual place to download a **`.gguf`** build: search for the model family you want (e.g. Llama 3.2) and **GGUF**, open the model page, use the **Files** tab, and download a **`.gguf`** artifact. For gated Meta models you must **log in** and **accept the license** on that page before downloading.
+- **Meta** is the **licensor** of Llama; official distribution for developers often goes **through Hugging Face** (e.g. under the `meta-llama` organization). Meta does not always ship a ready-made **`.gguf`** on a separate “Meta-only” download page — **GGUF** is produced for **llama.cpp** and is commonly published on HF by Meta or by reputable conversion/quantization repos.
+
+## Verifying downloads (supply chain hygiene)
+
+- **Prefer official or well-known publishers** on Hugging Face (e.g. `meta-llama` for Llama, or established GGUF mirrors with clear provenance and many downloads). Avoid unknown mirrors or “one-click” sites.
+- **Download from the real model URL** on **`huggingface.co`** (browser or `huggingface-cli`), not untrusted pasted links.
+- **Check the artifact**: you want a **`.gguf`** file of **roughly the size** described on the model card for that quantization (e.g. Q4). A “model” that is only a few kilobytes is not a real checkpoint.
+- **Checksums**: if the publisher lists **SHA256**, verify after download (e.g. `shasum -a 256 your-model.gguf` on macOS) and compare.
+- **Do not run** random scripts or installers bundled alongside weights unless you trust the publisher; for this stack you only need the **`.gguf`** in the volume.
+- **Risk in context**: a `.gguf` is **data** consumed by inference engines such as **llama.cpp**, not a macOS app you execute by double-clicking. The usual risks are **wrong/broken files**, **phishing / fake download pages**, or **trusting the wrong repo** — the same hygiene as any large download from the internet.
+
+## Meta `llama-model` CLI (Docker, no host install)
+
+The **`llama-stack`** image installs Meta’s **`llama-models`** CLI. It mounts **`model_data`** at **`/models`** (read-write) and uses **`llama_workspace`** at **`/workspace`** as the working directory.
+
+```bash
+docker compose --profile tools build llama-stack
+docker compose --profile tools run --rm llama-stack llama-model list
+docker compose --profile tools run --rm -it llama-stack llama-model download --source meta --model-id <MODEL_ID>
+```
+
+Use **`-it`** for `download` when the CLI prompts for a signed URL or other input.
+
+Use the **signed URL** from Meta when prompted. Outputs are usually **not** GGUF; convert or add a **`.gguf`** as described above.
+
+## Example: copy a GGUF into `model_data`
+
+Replace **`<project>`** with your Compose project name (same prefix as in `docker volume ls`, e.g. `ollama-openclaw-launcher`):
+
+```bash
+docker run --rm \
+  -v "<project>_model_data:/models" \
+  -v "$PWD:/host:ro" \
+  alpine:3.20 \
+  cp /host/your-model.gguf "/models/${MODEL_FILENAME:-model.gguf}"
+```
+
+Or copy from the host without `MODEL_FILENAME`:
+
+```bash
+docker run --rm \
+  -v "<project>_model_data:/models" \
+  -v "$PWD:/host:ro" \
+  alpine:3.20 \
+  cp /host/your-model.gguf /models/model.gguf
+```
+
+Do **not** commit `.gguf` files to git (see `.gitignore`). Optional local copies under `docs/models/` are ignored except a small `README` there—see `docs/models/README.md`.

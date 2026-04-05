@@ -24,7 +24,7 @@ if [ -z "$PROJECT" ]; then
 fi
 
 # Keys under volumes: in docker-compose.yml (Compose names them ${PROJECT}_${key}).
-VOLUMES="ollama_models ollama_workspace model_data llama_workspace training_data"
+VOLUMES="ollama_workspace model_data llama_workspace training_data"
 
 for key in $VOLUMES; do
   full="${PROJECT}_${key}"

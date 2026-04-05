@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# Start the Ollama API (docker compose). Models: ollama_models volume; cwd: /workspace.
+# Start the Ollama API (docker compose). Models: model_data volume at /models; cwd: /workspace.
 set -eu
 cd "$(dirname "$0")"
 
